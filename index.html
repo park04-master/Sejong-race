@@ -211,7 +211,7 @@ const LABELS={fence:['펜스','#B4002D',1.7],bike:['배달 오토바이','#B4002
 const labelMat={};
 function label(type){
  const key=type+(type==='coffee'&&G.c.inf?'i':'');
- if(!labelMat[key]){let[t,bg]=LABELS[type];if(key==='coffeei')t='아아 · +100점';const cv=document.createElement('canvas');cv.width=320;cv.height=88;const x=cv.getContext('2d');
+ if(!labelMat[key]){let[t,bg]=LABELS[type];if(key==='coffeei')t='아아 · +50점';const cv=document.createElement('canvas');cv.width=320;cv.height=88;const x=cv.getContext('2d');
   x.fillStyle=bg;x.beginPath();if(x.roundRect)x.roundRect(4,4,312,80,40);else x.rect(4,4,312,80);x.fill();
   x.fillStyle='#fff';x.font='bold 40px "Noto Sans KR", sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,160,47);
   labelMat[key]=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthWrite:false,depthTest:false})}
@@ -386,7 +386,7 @@ function frame(now){
    if(t.kind==='hard'){G.shake=.45;pop('쾅!',900);finish('crash')}
    else if(t.kind==='soft'){G.slow=1.6;pop('비둘기 떼 습격! 감속',1100)}
    else if(t.type==='jokbo'){G.boost=3;G.bonus+=50;pop('족보 획득! 부스터',1000)}
-   else if(G.c.inf){G.bonus+=100;pop('아아 충전! +100점',1000)}
+   else if(G.c.inf){G.bonus+=50;pop('아아 충전! +50점',1000)}
    else{G.clock+=30;G.bonus+=50;pop('아아 충전! +30초',1000)}}
   if(t.m.position.z>8||(t.hit&&t.kind==='item'&&t.m.scale.x<.05)){scene.remove(t.m);things.splice(i,1)}}
  // camera

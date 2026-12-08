@@ -56,7 +56,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 </div>
 <div id="toast"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><div><b id="tT">전자출결이 열렸습니다</b><span id="tS">수업 시작 10분 전 · 지금 강의실 도착하면 출석 인정</span></div></div>
 <div id="pop" class="dh"></div>
-<div id="hint" class="hide">← 스와이프로 차선 이동 →</div>
+<div id="hint" class="hide">← 스와이프 또는 화면 왼쪽·오른쪽 탭 →</div>
 
 <style>
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:28px 22px;background:rgba(255,244,223,.94);overflow-y:auto}
@@ -83,7 +83,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 <p class="sub">어린이대공원역 6번 출구에서 출발!<br>오늘 시험 보는 건물을 고르세요</p>
 <div class="courses" id="courses"></div>
 <div class="nickrow"><label for="nick">랭킹 닉네임</label><input id="nick" maxlength="10" placeholder="익명의 세종인" autocomplete="off"></div>
-<div class="how"><b>좌우 스와이프</b>로 차선 이동 · 키보드는 ← →<br><b>족보</b> 부스터 · <b>아아</b> 시간 +30초 · <b>비둘기</b>는 감속<br>펜스, 배달 오토바이, 폰 보는 학생과 부딪히면 결석</div>
+<div class="how"><b>좌우 스와이프</b>나 <b>화면 좌우 탭</b>으로 차선 이동 · PC는 ← →<br><b>족보</b> 부스터 · <b>아아</b> 시간 +30초 · <b>비둘기</b>는 감속<br>펜스, 배달 오토바이, 폰 보는 학생과 부딪히면 결석</div>
 </div>
 
 <style>
@@ -138,7 +138,7 @@ const COURSES=[
  {id:'gaeto',name:'광개토관',level:'보통',lvBg:'#FFE9A8',dist:2100,v0:15,acc:.28,vmax:27,gap:20,dbl:.3,col:0xBFAE98},
  {id:'chung',name:'충무관',level:'어려움',lvBg:'#FFC9D3',dist:2900,v0:18,acc:.34,vmax:32,gap:17,dbl:.45,col:0xB5A08A}
 ];
-const INF={id:'inf',name:'무한모드',level:'랭킹전',inf:true,dist:Infinity,v0:21,acc:.4,vmax:40,gap:15,dbl:.55,col:0xB5A08A};
+const INF={id:'inf',name:'무한모드',level:'랭킹전',inf:true,dist:Infinity,v0:17,acc:.35,vmax:34,gap:16,dbl:.5,col:0xB5A08A};
 const LANE=2.2,START_CLOCK=900,TARGET_LEFT=90;
 const $=id=>document.getElementById(id);
 const app=$('app');
@@ -258,9 +258,12 @@ const fmt=s=>{const a=Math.abs(Math.round(s));return String(a/60|0).padStart(2,'
 function move(d){if(G.state!=='run')return;G.lane=Math.max(0,Math.min(2,G.lane+d))}
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1)});
 let sx=0,sy=0,sw=false;
-app.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;sw=true});
-app.addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sx;if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(e.clientY-sy)){move(dx>0?1:-1);sw=false}});
-app.addEventListener('pointerup',()=>sw=false);
+let st=0,moved=false;
+app.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;sw=true;moved=false;st=performance.now()});
+app.addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sx;if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(e.clientY-sy)){move(dx>0?1:-1);sw=false;moved=true}});
+app.addEventListener('pointerup',e=>{
+ if(sw&&!moved&&G.state==='run'&&performance.now()-st<350&&Math.hypot(e.clientX-sx,e.clientY-sy)<14){const r=app.getBoundingClientRect();move(e.clientX<r.left+r.width/2?-1:1)}
+ sw=false});
 
 function finish(how){
  const crash=how==='crash';
@@ -313,7 +316,7 @@ const Rank={uid:null,
   const t0=Date.now();while(!window.SJRank&&Date.now()-t0<8000)await new Promise(r=>setTimeout(r,200));
   if(!window.SJRank)return null;
   try{const r=await timeout(window.SJRank.submit(score,nick()),10000);if(r)Rank.uid=r.uid;return r}catch(e){return null}}};
-const GRADES=[[6000,'S'],[3000,'A+'],[2200,'A0'],[1600,'B+'],[1200,'B0'],[900,'C+'],[650,'C0'],[450,'D+'],[250,'D0'],[0,'F']];
+const GRADES=[[4500,'S'],[3000,'A+'],[2200,'A0'],[1600,'B+'],[1200,'B0'],[900,'C+'],[650,'C0'],[450,'D+'],[250,'D0'],[0,'F']];
 function finishInf(){
  const score=Math.round(G.dist+G.bonus),m=Math.floor(G.dist);
  const isBest=score>(best.inf||0);if(isBest){best.inf=score;try{localStorage.setItem('sj-race-best',JSON.stringify(best))}catch(e){}}
@@ -332,7 +335,7 @@ function finishInf(){
   if(!r||!r.top.length)return;
   const h=document.createElement('h3');h.className='dh';h.textContent='랭킹 TOP 10';
   const ol=document.createElement('ol');
-  r.top.forEach((x,i)=>{const li=document.createElement('li');li.className=(x.uid===Rank.uid?'me ':'')+(x.best>=6000?'s':'');
+  r.top.forEach((x,i)=>{const li=document.createElement('li');li.className=(x.uid===Rank.uid?'me ':'')+(x.best>=4500?'s':'');
    for(const[c,t]of[['n',i+1],['nm',String(x.nick||'익명의 세종인')],['sc',Number(x.best).toLocaleString()+'점']]){const sp=document.createElement('span');sp.className=c;sp.textContent=t;li.appendChild(sp)}
    ol.appendChild(li)});
   top.append(h,ol);
@@ -365,7 +368,7 @@ function frame(now){
   if(c.inf){$('clock').textContent=fmt(G.t);$('clockLab').textContent='달린 시간';$('remain').textContent=Math.floor(G.dist).toLocaleString()+'m'}else{
   $('clock').textContent=fmt(Math.abs(G.clock));$('clockBox').classList.toggle('grace',G.clock<0&&G.clock>-300);$('clockBox').classList.toggle('late',G.clock<=-300);$('clockLab').textContent=G.clock>=0?'시험 시작까지':G.clock>-300?'수업 시작 후 · 출석':'수업 시작 후 · 지각';
   $('remain').textContent=Math.max(0,Math.ceil(rem))+'m'}
-  if(c.inf&&!G.sPop&&G.dist+G.bonus>=6000){G.sPop=true;pop('✦ 전설의 S 구간 진입 ✦',1800)}
+  if(c.inf&&!G.sPop&&G.dist+G.bonus>=4500){G.sPop=true;pop('✦ 전설의 S 구간 진입 ✦',1800)}
   $('score').textContent=Math.round(G.dist+G.bonus).toLocaleString();
  }else if(G.state==='over'){v=G.crashed?0:2}
  // player motion

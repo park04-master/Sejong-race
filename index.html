@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>세종 지각 레이스</title>
+<meta name="description" content="어린이대공원역 6번 출구에서 1교시 시험장까지! 킥보드 타고 장애물 피해서 지각을 면해라. 무한모드 TOP 10 랭킹전.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="1교시 지각 레이스 · 세종 시험기간 게임">
+<meta property="og:description" content="킥보드 타고 광개토관까지 달려라. 무한모드 TOP 10에 도전!">
+<meta property="og:image" content="https://YOUR_PROJECT.web.app/og.png">
+<meta property="og:url" content="https://YOUR_PROJECT.web.app/">
+<meta name="theme-color" content="#B4002D">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23B4002D'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23FFC93C' font-family='sans-serif' font-weight='700'%3E1%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 시험기간 새벽 감성, 장난스럽고 급박함
+   IDEA: 캠퍼스 등굣길 3D 러너, 오락실 게임기 화면처럼
+   PICTURE: 게임 화면 자체가 그림
+   COLOUR and TYPE: 세종 크림슨 #B4002D, 노랑 #FFC93C, 아스팔트; Do Hyeon + Noto Sans KR
+   LAYOUT: 전체 화면 캔버스 위에 HUD와 오버레이 */
+:root{--red:#B4002D;--yel:#FFC93C;--ink:#24252B;--paper:#FFF4DF;--sub:#4A4B52}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#24252B;overflow:hidden;font-family:'Noto Sans KR',system-ui,sans-serif;color:var(--ink)}
+#app{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;max-width:520px;margin:0 auto;overflow:hidden;background:#9AD8FF}
+#app canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dh{font-family:'Do Hyeon',sans-serif;font-weight:400}
+.hide{display:none!important}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<style>
+#hud{position:absolute;left:12px;right:12px;top:max(14px,env(safe-area-inset-top));display:flex;gap:8px;pointer-events:none}
+#hud>div{flex:1;background:#fff;border-radius:14px;padding:7px 11px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#hud .lab{font-size:11px;color:var(--sub)}
+#hud .val{font-size:25px;line-height:1.1;white-space:nowrap}
+#hud .clock{background:var(--red);color:#fff}#hud .clock .lab{color:#fff}
+#hud .clock.grace{background:#D9731A}#hud .clock.late{background:var(--ink)}
+#toast{position:absolute;left:12px;right:12px;top:88px;background:#fff;border-radius:16px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3);transform:translateY(-140%);opacity:0;transition:transform .35s,opacity .35s;pointer-events:none}
+#toast.on{transform:none;opacity:1}
+#toast .ic{width:40px;height:40px;flex:none;border-radius:12px;background:var(--red);display:grid;place-items:center}
+#toast b{display:block;font-size:14px}#toast span{font-size:12px;color:var(--sub)}
+#pop{position:absolute;left:0;right:0;top:27%;text-align:center;pointer-events:none;font-size:30px;color:#fff;text-shadow:0 3px 0 var(--ink),0 0 14px rgba(0,0,0,.4);opacity:0;transition:opacity .2s}
+#pop.on{opacity:1}
+#hint{position:absolute;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));text-align:center;color:#fff;font-size:13px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none;transition:opacity .6s}
+</style>
+<div id="hud" class="hide">
+<div class="clock" id="clockBox"><div class="lab" id="clockLab">시험 시작까지</div><div class="val dh" id="clock">15:00</div></div>
+<div><div class="lab" id="destLab">광개토관까지</div><div class="val dh" id="remain">900m</div></div>
+<div><div class="lab">점수</div><div class="val dh" id="score">0</div></div>
+</div>
+<div id="toast"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><div><b id="tT">전자출결이 열렸습니다</b><span id="tS">수업 시작 10분 전 · 지금 강의실 도착하면 출석 인정</span></div></div>
+<div id="pop" class="dh"></div>
+<div id="hint" class="hide">← 스와이프로 차선 이동 →</div>
+
+<style>
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:28px 22px;background:rgba(255,244,223,.94);overflow-y:auto}
+.badge{background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px}
+#start h1{margin:12px 0 0;font-size:44px;line-height:1.05;text-align:center;color:var(--red)}
+#start p.sub{margin:10px 0 0;font-size:15px;line-height:1.5;text-align:center;color:var(--sub)}
+.courses{margin-top:22px;width:100%;display:grid;gap:10px}
+.course{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;background:#fff;border-radius:18px;padding:12px 16px;text-align:left;border:3px solid var(--ink);color:var(--ink)}
+.course:active{transform:translateY(2px)}
+.course .nm{font-size:26px;line-height:1.1}
+.course .meta{font-size:12px;color:var(--sub)}
+.sec{font-size:12px;font-weight:700;color:var(--sub);margin:6px 0 -2px 4px}
+.course.inf{background:var(--ink);color:#fff;border-color:var(--ink)}.course.inf .meta{color:#C9CCD3}
+.nickrow{margin-top:8px;width:100%;display:flex;align-items:center;gap:8px}
+.nickrow label{font-size:13px;font-weight:700;white-space:nowrap}
+.nickrow input{flex:1;height:44px;border-radius:12px;border:2px solid var(--ink);padding:0 12px;font:16px 'Noto Sans KR',sans-serif;background:#fff;color:var(--ink)}
+.course .lv{margin-left:auto;font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.how{margin-top:20px;font-size:13px;line-height:1.7;color:var(--sub);text-align:center}
+.how b{color:var(--ink)}
+</style>
+<div id="start" class="ov">
+<div class="badge">세종 시험기간 게임 시리즈 2탄</div>
+<h1 class="dh">1교시<br>지각 레이스</h1>
+<p class="sub">어린이대공원역 6번 출구에서 출발!<br>오늘 시험 보는 건물을 고르세요</p>
+<div class="courses" id="courses"></div>
+<div class="nickrow"><label for="nick">랭킹 닉네임</label><input id="nick" maxlength="10" placeholder="익명의 세종인" autocomplete="off"></div>
+<div class="how"><b>좌우 스와이프</b>로 차선 이동 · 키보드는 ← →<br><b>족보</b> 부스터 · <b>아아</b> 시간 +30초 · <b>비둘기</b>는 감속<br>펜스, 배달 오토바이, 폰 보는 학생과 부딪히면 결석</div>
+</div>
+
+<style>
+#result .card{width:100%;background:#fff;border:3px solid var(--ink);border-radius:26px;padding:24px 20px;display:flex;flex-direction:column;align-items:center}
+#result .where{font-size:13px;font-weight:700;color:var(--red)}
+#result h2{margin:8px 0 0;font-size:30px;line-height:1.2;text-align:center;word-break:keep-all}
+.grade{margin-top:16px;width:120px;height:120px;border-radius:50%;background:var(--red);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.grade.gold{background:linear-gradient(135deg,#FFF3B0 0%,#E8B923 35%,#FFF6C8 55%,#C9971A 80%,#F5D061 100%);background-size:220% 220%;color:#4A3300;box-shadow:0 0 0 4px #F5D061,0 0 36px rgba(245,208,97,.9);animation:shine 2.4s linear infinite}
+@keyframes shine{0%{background-position:0% 50%}100%{background-position:220% 50%}}
+.grade small{font-size:12px}.grade .g{font-size:58px;line-height:1}
+#result p.line{word-break:keep-all;margin:14px 0 0;font-size:14px;line-height:1.5;text-align:center;color:var(--sub)}
+.stats{margin-top:16px;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:var(--paper);border-radius:14px;padding:9px 4px;text-align:center}
+.stats .lab{font-size:11px;color:var(--sub)}.stats .v{font-size:21px;white-space:nowrap}
+.btns{margin-top:16px;width:100%;display:flex;gap:10px}
+.btns button{flex:1;height:58px;border-radius:18px;font-size:23px;color:#fff;background:var(--red)}
+.btns button.alt{background:var(--ink)}
+.top{width:100%;margin-top:14px;background:#fff;border:3px solid var(--ink);border-radius:20px;padding:12px 16px}
+.top h3{margin:0 0 6px;font-size:20px}
+.top ol{margin:0;padding:0;list-style:none;font-size:14px}
+.top li{display:flex;gap:10px;padding:5px 0;border-top:1px solid #EEE7D8}
+.top li:first-child{border-top:0}.top li.me{color:var(--red);font-weight:700}
+.top li.s .sc{color:#B8860B;font-weight:700}.top li.s .sc::before{content:'S ';}
+.top .cut{margin-top:6px;font-size:13px;color:var(--sub);text-align:center}
+.top .n{width:22px;text-align:right;color:var(--sub)}.top .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .sc{font-variant-numeric:tabular-nums}
+#result .tip{margin-top:12px;font-size:13px;color:var(--sub);text-align:center}
+</style>
+<div id="result" class="ov hide">
+<div class="card">
+<div class="where" id="rWhere"></div>
+<h2 class="dh" id="rHead"></h2>
+<div class="grade" id="gradeBox"><small>오늘의 학점</small><div class="g dh" id="rGrade"></div></div>
+<p class="line" id="rLine"></p>
+<div class="stats">
+<div><div class="lab">달린 거리</div><div class="v dh" id="rDist"></div></div>
+<div><div class="lab" id="rTimeLab">여유 시간</div><div class="v dh" id="rTime"></div></div>
+<div><div class="lab">점수</div><div class="v dh" id="rScore"></div></div>
+</div>
+<div class="tip" id="rBest"></div>
+</div>
+<div class="btns"><button class="dh" id="again">한 판 더</button><button class="dh alt" id="change">코스 바꾸기</button></div>
+<div class="top hide" id="rTop"></div>
+<div class="tip">스크린샷 찍어서 에타에 학점 인증하기</div>
+</div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script>
+{
+const COURSES=[
+ {id:'gunja',name:'군자관',level:'쉬움',lvBg:'#D7F2DA',dist:1400,v0:14,acc:.22,vmax:24,gap:24,dbl:.12,col:0xC9B9A6},
+ {id:'gaeto',name:'광개토관',level:'보통',lvBg:'#FFE9A8',dist:2100,v0:15,acc:.28,vmax:27,gap:20,dbl:.3,col:0xBFAE98},
+ {id:'chung',name:'충무관',level:'어려움',lvBg:'#FFC9D3',dist:2900,v0:18,acc:.34,vmax:32,gap:17,dbl:.45,col:0xB5A08A}
+];
+const INF={id:'inf',name:'무한모드',level:'랭킹전',inf:true,dist:Infinity,v0:21,acc:.4,vmax:40,gap:15,dbl:.55,col:0xB5A08A};
+const LANE=2.2,START_CLOCK=900,TARGET_LEFT=90;
+const $=id=>document.getElementById(id);
+const app=$('app');
+let best={};try{best=JSON.parse(localStorage.getItem('sj-race-best')||'{}')}catch(e){}
+
+// ---------- three.js scene ----------
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+app.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9AD8FF);
+scene.fog=new THREE.Fog(0xFFE7C2,35,125);
+const camera=new THREE.PerspectiveCamera(62,1,.1,300);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6a8f5a,.85));
+const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(-6,12,8);scene.add(sun);
+const M=c=>new THREE.MeshLambertMaterial({color:c});
+const box=(w,h,d,c)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));
+
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(80,320),M(0x7BC67E));grass.rotation.x=-Math.PI/2;grass.position.z=-130;scene.add(grass);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(7.4,320),M(0x4A4F5A));road.rotation.x=-Math.PI/2;road.position.set(0,.01,-130);scene.add(road);
+const curbs=[-3.85,3.85].map(x=>{const c=box(.3,.18,320,0xDADDE2);c.position.set(x,.09,-130);scene.add(c);return c});
+
+// moving scenery (wraps around)
+const scenery=[];
+for(let i=0;i<28;i++){for(const x of[-LANE/2,LANE/2]){const d=box(.14,.02,2.2,0xffffff);d.position.set(x,.03,10-i*6);scene.add(d);scenery.push(d)}}
+const treeGeo=new THREE.ConeGeometry(1.1,2.8,7),trunkGeo=new THREE.CylinderGeometry(.15,.18,.8,6);
+for(let i=0;i<20;i++){for(const s of[-1,1]){const t=new THREE.Group();const c=new THREE.Mesh(treeGeo,M(i%3?0x3F9A54:0x4FAE62));c.position.y=2;const k=new THREE.Mesh(trunkGeo,M(0x8A5A3B));k.position.y=.4;t.add(c,k);t.position.set(s*(5.6+Math.random()*3),0,10-i*8-Math.random()*3);scene.add(t);scenery.push(t)}}
+for(let i=0;i<8;i++){for(const s of[-1,1]){const g=new THREE.Group();const p=box(.12,3.2,.12,0x5A5F6A);p.position.y=1.6;const l=box(.7,.12,.3,0xFFF1B0);l.position.set(-s*.3,3.2,0);g.add(p,l);g.position.set(s*4.3,0,6-i*20);scene.add(g);scenery.push(g)}}
+const SPAN=160;
+
+// player
+const player=new THREE.Group();
+{const board=box(.55,.1,1.5,0x9AA0AA);board.position.y=.18;
+const wheels=[.6,-.6].map(z=>{const w=box(.5,.16,.16,0x24252B);w.position.set(0,.1,z);return w});
+const stem=box(.1,1.25,.1,0x6A707A);stem.position.set(0,.8,-.65);
+const bar=box(.8,.08,.08,0x24252B);bar.position.set(0,1.42,-.65);
+const legs=box(.42,.7,.3,0x2E3A59);legs.position.set(0,.6,.05);
+const torso=box(.62,.72,.42,0xB4002D);torso.position.set(0,1.28,0);
+const pack=box(.5,.55,.26,0xFFC93C);pack.position.set(0,1.3,.32);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.27,14,10),M(0x2E2A26));head.position.set(0,1.88,0);
+player.add(board,...wheels,stem,bar,legs,torso,pack,head)}
+scene.add(player);
+
+// destination building
+function makeBuilding(c){
+ const g=new THREE.Group();
+ const body=box(16,9,6,c.col);body.position.y=4.5;g.add(body);
+ const band=box(16.2,1.2,6.2,0xB4002D);band.position.y=9.2;g.add(band);
+ for(let r=0;r<3;r++)for(let k=0;k<7;k++){const w=box(1.1,1.1,.1,0xFFF4DF);w.position.set(-6+k*2,2.2+r*2.3,3.05);if(!(r===0&&k===3))g.add(w)}
+ const door=box(2.4,2.6,.1,0x3B3F48);door.position.set(0,1.3,3.06);g.add(door);
+ const cv=document.createElement('canvas');cv.width=512;cv.height=128;const x=cv.getContext('2d');
+ x.fillStyle='#B4002D';x.fillRect(0,0,512,128);x.fillStyle='#fff';x.font='72px "Do Hyeon", sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(c.name,256,68);
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(8,2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));sign.position.set(0,9.2,3.12);g.add(sign);
+ return g}
+let building=null;
+
+// obstacles + items
+const things=[];
+function makeThing(type){
+ const g=new THREE.Group();
+ if(type==='fence'){const b=box(1.8,.8,.25,0xFFC93C);b.position.y=.75;g.add(b);for(const x of[-.5,.1,.6]){const s=box(.18,.82,.27,0x24252B);s.position.set(x,.75,0);s.rotation.z=.5;g.add(s)}for(const x of[-.8,.8]){const l=box(.12,.4,.4,0x24252B);l.position.set(x,.2,0);g.add(l)}}
+ if(type==='bike'){const b=box(.7,.6,1.5,0x2F80ED);b.position.y=.7;const s=box(.55,.35,.7,0x24252B);s.position.set(0,1.15,.2);const bx=box(.75,.6,.6,0xF2F2F2);bx.position.set(0,1.3,.65);const r=box(.45,.5,.3,0x24252B);r.position.set(0,1.55,-.2);const lt=box(.3,.15,.05,0xFFF7B0);lt.position.set(0,.85,-.78);g.add(b,s,bx,r,lt)}
+ if(type==='student'){const cols=[0x6C8EBF,0x9B6BB0,0x5DA37A,0xD98E4A];const b=new THREE.Mesh(new THREE.CylinderGeometry(.32,.36,1.3,10),M(cols[Math.random()*4|0]));b.position.y=.65;const h=new THREE.Mesh(new THREE.SphereGeometry(.26,12,8),M(0x3A2E28));h.position.y=1.55;const p=box(.22,.32,.04,0x9EE7FF);p.position.set(0,1.2,.35);p.rotation.x=-.6;g.add(b,h,p)}
+ if(type==='pigeon'){for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),M(i%2?0xC9CCD3:0xE6E8EC));p.position.set((Math.random()-.5)*1.4,.2,(Math.random()-.5)*.9);p.userData.ph=Math.random()*6;g.add(p)}}
+ if(type==='jokbo'){const b=box(.7,.18,.9,0xFFC93C);b.position.y=.9;const c=box(.72,.04,.92,0xB4002D);c.position.y=1.0;g.add(b,c)}
+ if(type==='coffee'){const c=new THREE.Mesh(new THREE.CylinderGeometry(.24,.18,.6,12),M(0x6B3E26));c.position.y=.95;const l=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.08,12),M(0xffffff));l.position.y=1.28;const s=box(.05,.4,.05,0x2F80ED);s.position.set(.08,1.45,0);g.add(c,l,s)}
+ g.add(label(type));
+ return g}
+const LABELS={fence:['펜스','#B4002D',1.7],bike:['배달 오토바이','#B4002D',2.3],student:['폰 보는 학생','#B4002D',2.4],pigeon:['비둘기 · 감속','#D9731A',1.9],jokbo:['족보 · 부스터','#1E8E4F',1.7],coffee:['아아 · +30초','#1E8E4F',2.1]};
+const labelMat={};
+function label(type){
+ const key=type+(type==='coffee'&&G.c.inf?'i':'');
+ if(!labelMat[key]){let[t,bg]=LABELS[type];if(key==='coffeei')t='아아 · +100점';const cv=document.createElement('canvas');cv.width=320;cv.height=88;const x=cv.getContext('2d');
+  x.fillStyle=bg;x.beginPath();if(x.roundRect)x.roundRect(4,4,312,80,40);else x.rect(4,4,312,80);x.fill();
+  x.fillStyle='#fff';x.font='bold 40px "Noto Sans KR", sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,160,47);
+  labelMat[key]=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthWrite:false,depthTest:false})}
+ const sp=new THREE.Sprite(labelMat[key]);sp.renderOrder=10;sp.scale.set(2.9,.8,1);sp.position.y=LABELS[type][2];return sp}
+const KIND={fence:'hard',bike:'hard',student:'hard',pigeon:'soft',jokbo:'item',coffee:'item'};
+function spawnRow(z){
+ // 막힌 차선은 최대 2개, 그리고 직전 줄의 빈 차선에서 한 칸 이내로 갈 수 있는 빈 차선을 항상 남김
+ const n=Math.random()<G.c.dbl?2:1;
+ let lanes;
+ for(let k=0;k<30;k++){
+  lanes=[0,1,2].sort(()=>Math.random()-.5);
+  const free=lanes.slice(n);
+  if(free.some(f=>G.prevFree.some(p=>Math.abs(f-p)<=1)))break;
+ }
+ G.prevFree=lanes.slice(n);
+ for(let i=0;i<3;i++){
+  let type=null;
+  if(i<n){const r=Math.random();type=r<.3?'fence':r<.5?'bike':r<.75?'student':'pigeon'}
+  else if(Math.random()<.1){type=Math.random()<.6?'jokbo':'coffee'}
+  if(!type)continue;
+  const m=makeThing(type);const lane=lanes[i];m.position.set((lane-1)*LANE,0,z);scene.add(m);
+  things.push({m,type,kind:KIND[type],lane,hit:false,fly:0,lab:m.children.find(x=>x.isSprite)})}
+}
+function clearThings(){for(const t of things)scene.remove(t.m);things.length=0}
+
+// ---------- game state ----------
+const G={state:'menu',c:COURSES[1],t:0,dist:0,clock:START_CLOCK,rate:10,bonus:0,lane:1,slow:0,boost:0,alerted:false,nextRow:0,shake:0,crashed:false};
+function baseTime(c){let t=0,d=0;while(d<c.dist){const v=Math.min(c.vmax,c.v0+c.acc*t);d+=v*.05;t+=.05}return t}
+function startGame(c){
+ G.c=c;G.state='run';G.t=0;G.dist=0;G.clock=START_CLOCK;G.bonus=0;G.lane=1;G.slow=0;G.boost=0;G.ev=0;G.sPop=false;G.prevFree=[0,1,2];G.nextRow=30;G.shake=0;G.crashed=false;
+ G.rate=c.inf?0:(START_CLOCK-TARGET_LEFT)/baseTime(c);
+ clearThings();if(building)scene.remove(building);building=null;if(!c.inf){building=makeBuilding(c);building.visible=false;scene.add(building)}
+ player.position.set(0,0,0);player.rotation.set(0,0,0);
+ for(let z=-60;z>-110;z-=c.gap)spawnRow(z);
+ $('destLab').textContent=c.inf?'달린 거리':c.name+'까지';$('clockBox').classList.remove('grace','late');
+ $('start').classList.add('hide');$('result').classList.add('hide');$('hud').classList.remove('hide');
+ const h=$('hint');h.classList.remove('hide');h.style.opacity=1;setTimeout(()=>h.style.opacity=0,3500);
+ $('toast').classList.remove('on');pop('출발!',900);
+}
+let toastT=0;function toast(t,s){$('tT').textContent=t;$('tS').textContent=s;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),3800)}
+let popT=0;function pop(text,ms){const p=$('pop');p.textContent=text;p.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('on'),ms||1100)}
+const fmt=s=>{const a=Math.abs(Math.round(s));return String(a/60|0).padStart(2,'0')+':'+String(a%60).padStart(2,'0')};
+
+function move(d){if(G.state!=='run')return;G.lane=Math.max(0,Math.min(2,G.lane+d))}
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1)});
+let sx=0,sy=0,sw=false;
+app.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;sw=true});
+app.addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sx;if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(e.clientY-sy)){move(dx>0?1:-1);sw=false}});
+app.addEventListener('pointerup',()=>sw=false);
+
+function finish(how){
+ const crash=how==='crash';
+ G.state='over';G.crashed=crash;
+ $('gradeBox').classList.remove('gold');
+ if(G.c.inf){finishInf();return}
+ $('rTop').classList.add('hide');
+ const c=G.c,rem=Math.max(0,Math.round(c.dist-G.dist)),score=Math.round(G.dist+G.bonus),prog=G.dist/c.dist;
+ const late=Math.max(0,-G.clock),lm=Math.max(1,Math.ceil(late/60));
+ let grade,head,line;
+ if(crash){
+  if(prog>=.9){grade='D0';head=`${c.name} 코앞에서 넘어짐`;line=`${rem}m만 더 갔으면… 건물이 눈앞에 보였는데.`}
+  else if(prog>=.7){grade='D-';head=`${c.name}까지 ${rem}m 남기고 넘어짐`;line='절반은 넘었다. 무릎은 까졌지만 의지는 인정.'}
+  else{grade='F';head=`${c.name}까지 ${rem}m 남기고 넘어짐`;line='결석 처리. 출석부에 이름 옆 빈칸이 생겼습니다.'}}
+ else if(how==='absent'){grade='F';head='수업 시작 15분 경과';line=`${c.name}까지 ${rem}m 남은 채로 결석 처리. 오늘은 그냥 집에 갈까…`}
+ else{const k=G.clock;
+  if(k>=600){grade='A+';head='출결 열리기도 전에 도착';line='강의실 불 켜는 사람이 바로 나. 교수님이 얼굴을 기억하기 시작함.'}
+  else if(k>=300){grade='A+';head='여유롭게 출석 인정';line='자리 잡고 마지막 족보 한 번 더 훑을 시간까지 확보.'}
+  else if(k>=180){grade='A0';head='출석 인정, 숨 고르기 성공';line='전자출결 찍고 물 한 모금 마실 여유가 있었다.'}
+  else if(k>=90){grade='B+';head='출석 인정, 약간 헐떡임';line='시험지 받기 전에 겨우 숨이 돌아왔다.'}
+  else if(k>=0){grade='B0';head='종 치기 직전 세이프';line='문 닫히는 소리와 동시에 입실. 심장이 아직도 뛴다.'}
+  else if(k>-300){grade='C+';head=`수업 시작 ${lm}분 후 도착`;line='5분 안이라 출석은 인정. 다만 교수님 눈빛이 차갑다.'}
+  else if(k>-600){grade='C0';head=`${lm}분 늦어서 지각 처리`;line='뒷문으로 조용히 들어갔지만 다들 봤다.'}
+  else{grade='D+';head=`${lm}분 늦어서 지각 처리`;line='결석까지 몇 분 안 남았었다. 그래도 포기하지 않은 게 어디야.'}}
+ const isBest=score>(best[c.id]||0);if(isBest){best[c.id]=score;try{localStorage.setItem('sj-race-best',JSON.stringify(best))}catch(e){}}
+ $('rWhere').textContent=`${c.name} · ${c.level} 코스`;$('rHead').textContent=head;$('rGrade').textContent=grade;$('rLine').textContent=line;
+ $('rDist').textContent=(G.dist/1000).toFixed(2)+'km';
+ $('rTimeLab').textContent=how!=='arrive'?'남은 거리':(G.clock>=0?'여유 시간':'수업 시작 후');
+ $('rTime').textContent=how!=='arrive'?rem+'m':fmt(Math.abs(G.clock));
+ $('rScore').textContent=score.toLocaleString();
+ $('rBest').textContent=isBest?'이 코스 최고 기록 갱신!':`이 코스 최고 기록 ${(best[c.id]||0).toLocaleString()}점`;
+ setTimeout(()=>{$('result').classList.remove('hide');$('hud').classList.add('hide');$('toast').classList.remove('on')},crash?900:1300);
+ renderCourses();
+}
+$('again').onclick=()=>startGame(G.c);
+$('change').onclick=()=>{$('result').classList.add('hide');$('start').classList.remove('hide');G.state='menu'};
+function renderCourses(){
+ const card=(c,i)=>`<button class="course${c.inf?' inf':''}" data-i="${i}"><div><div class="nm dh">${c.name}</div><div class="meta">${c.inf?'끝없이 달리기 · 내 최고 ':c.dist.toLocaleString()+'m · 최고 '}${(best[c.id]||0).toLocaleString()}점</div></div><span class="lv" style="background:${c.inf?'#B4002D;color:#fff':c.lvBg}">${c.level}</span></button>`;
+ $('courses').innerHTML='<div class="sec">연습 모드 · 기록은 이 폰에만</div>'+COURSES.map(card).join('')+'<div class="sec">랭킹전 · 점수로 학점, TOP 10 랭킹</div>'+card(INF,3);
+ for(const b of $('courses').querySelectorAll('.course'))b.onclick=e=>{e.stopPropagation();const i=+b.dataset.i;startGame(i===3?INF:COURSES[i])};
+}
+// ---------- ranking (shared scores) ----------
+const nickEl=$('nick');try{nickEl.value=localStorage.getItem('sj-race-nick')||''}catch(e){}
+nickEl.addEventListener('change',()=>{try{localStorage.setItem('sj-race-nick',nickEl.value.trim())}catch(e){}});
+nickEl.addEventListener('pointerdown',e=>e.stopPropagation());
+const nick=()=>(nickEl.value.trim()||'익명의 세종인').slice(0,10);
+const timeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+const Rank={uid:null,
+ async submit(score){
+  const t0=Date.now();while(!window.SJRank&&Date.now()-t0<8000)await new Promise(r=>setTimeout(r,200));
+  if(!window.SJRank)return null;
+  try{const r=await timeout(window.SJRank.submit(score,nick()),10000);if(r)Rank.uid=r.uid;return r}catch(e){return null}}};
+const GRADES=[[6000,'S'],[3000,'A+'],[2200,'A0'],[1600,'B+'],[1200,'B0'],[900,'C+'],[650,'C0'],[450,'D+'],[250,'D0'],[0,'F']];
+function finishInf(){
+ const score=Math.round(G.dist+G.bonus),m=Math.floor(G.dist);
+ const isBest=score>(best.inf||0);if(isBest){best.inf=score;try{localStorage.setItem('sj-race-best',JSON.stringify(best))}catch(e){}}
+ $('rWhere').textContent='무한모드 · 세종 랭킹전';$('rHead').textContent=`${m.toLocaleString()}m 달리고 넘어짐`;
+ const gi=GRADES.findIndex(g=>score>=g[0]);$('rGrade').textContent=GRADES[gi][1];
+ $('gradeBox').classList.toggle('gold',gi===0);
+ $('rLine').textContent=gi===0?'전설의 S학점. 학사 시스템에도 없는 학점을 받아버렸다.':gi===1?'무한모드 최고 학점! 세종 대표 지각 생존자.':`${(GRADES[gi-1][0]-score).toLocaleString()}점만 더 받으면 ${GRADES[gi-1][1]}`;
+ if(gi===0)$('rHead').textContent=`${m.toLocaleString()}m 질주한 전설`;
+ $('rDist').textContent=(G.dist/1000).toFixed(2)+'km';$('rTimeLab').textContent='달린 시간';$('rTime').textContent=fmt(G.t);
+ $('rScore').textContent=score.toLocaleString();
+ $('rBest').textContent=isBest?'내 최고 기록 갱신!':`내 최고 기록 ${(best.inf||0).toLocaleString()}점`;
+ const top=$('rTop');top.classList.add('hide');top.textContent='';
+ setTimeout(()=>{$('result').classList.remove('hide');$('hud').classList.add('hide');$('toast').classList.remove('on')},900);
+ renderCourses();
+ Rank.submit(score).then(r=>{
+  if(!r||!r.top.length)return;
+  const h=document.createElement('h3');h.className='dh';h.textContent='랭킹 TOP 10';
+  const ol=document.createElement('ol');
+  r.top.forEach((x,i)=>{const li=document.createElement('li');li.className=(x.uid===Rank.uid?'me ':'')+(x.best>=6000?'s':'');
+   for(const[c,t]of[['n',i+1],['nm',String(x.nick||'익명의 세종인')],['sc',Number(x.best).toLocaleString()+'점']]){const sp=document.createElement('span');sp.className=c;sp.textContent=t;li.appendChild(sp)}
+   ol.appendChild(li)});
+  top.append(h,ol);
+  if(r.top.length===10&&!r.top.some(x=>x.uid===Rank.uid)){const f=document.createElement('div');f.className='cut';f.textContent=`TOP 10 커트라인 ${r.top[9].best.toLocaleString()}점`;top.appendChild(f)}
+  top.classList.remove('hide')})}
+renderCourses();
+
+// ---------- loop ----------
+function resize(){const w=app.clientWidth,h=app.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+let last=performance.now();
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ let v=6;
+ if(G.state==='run'){
+  G.t+=dt;const c=G.c;
+  v=Math.min(c.vmax,c.v0+c.acc*G.t);
+  if(G.slow>0){G.slow-=dt;v*=.55}
+  if(G.boost>0){G.boost-=dt;v+=8}
+  G.dist+=v*dt;if(!c.inf)G.clock-=G.rate*dt;
+  const EV=[[600,'전자출결이 열렸습니다','수업 시작 10분 전 · 지금 강의실 도착하면 출석 인정'],[0,'수업이 시작됐습니다','5분 안에 들어가면 아직 출석 인정'],[-300,'지금부터 지각 처리','수업 시작 15분이 지나면 결석'],[-600,'결석까지 5분','멈추지 말고 달려!']];
+  if(!c.inf&&G.ev<EV.length&&G.clock<=EV[G.ev][0]){toast(EV[G.ev][1],EV[G.ev][2]);G.ev++}
+  if(!c.inf&&G.clock<=-900){G.clock=-900;finish('absent')}
+  const rem=c.dist-G.dist;
+  // spawn rows by distance
+  G.nextRow-=v*dt;if(G.nextRow<=0&&rem>130){spawnRow(-110);G.nextRow=c.gap*(.85+Math.random()*.3)}
+  // building approach
+  if(building&&rem<130){building.visible=true;building.position.set(0,0,-rem-4)}
+  if(rem<=0&&G.state==='run')finish('arrive');
+  if(c.inf){$('clock').textContent=fmt(G.t);$('clockLab').textContent='달린 시간';$('remain').textContent=Math.floor(G.dist).toLocaleString()+'m'}else{
+  $('clock').textContent=fmt(Math.abs(G.clock));$('clockBox').classList.toggle('grace',G.clock<0&&G.clock>-300);$('clockBox').classList.toggle('late',G.clock<=-300);$('clockLab').textContent=G.clock>=0?'시험 시작까지':G.clock>-300?'수업 시작 후 · 출석':'수업 시작 후 · 지각';
+  $('remain').textContent=Math.max(0,Math.ceil(rem))+'m'}
+  if(c.inf&&!G.sPop&&G.dist+G.bonus>=6000){G.sPop=true;pop('✦ 전설의 S 구간 진입 ✦',1800)}
+  $('score').textContent=Math.round(G.dist+G.bonus).toLocaleString();
+ }else if(G.state==='over'){v=G.crashed?0:2}
+ // player motion
+ const tx=(G.lane-1)*LANE;player.position.x+=(tx-player.position.x)*Math.min(1,dt*14);
+ if(G.state==='over'&&G.crashed){player.rotation.z+=(1.3-player.rotation.z)*dt*6;player.position.y=Math.max(-.3,player.position.y-dt*.5)}
+ else{player.rotation.z=(tx-player.position.x)*-.18;player.position.y=Math.abs(Math.sin(now/120))*.04}
+ // scenery
+ for(const s of scenery){s.position.z+=v*dt;if(s.position.z>12)s.position.z-=SPAN}
+ // things
+ for(let i=things.length-1;i>=0;i--){const t=things[i];
+  t.m.position.z+=v*dt*(G.state==='run'||!G.crashed?1:0);
+  if(t.kind==='item'&&!t.hit)t.m.rotation.y+=dt*2.5;
+  if(t.lab)t.lab.visible=t.m.position.z<-4;
+  if(t.type==='pigeon')for(const p of t.m.children)if(p.userData.ph!==undefined)p.position.y=t.hit?p.position.y+dt*(4+p.userData.ph):.2+Math.abs(Math.sin(now/150+p.userData.ph))*.15;
+  if(t.hit&&t.kind==='item'){t.m.scale.multiplyScalar(1-dt*6)}
+  if(G.state==='run'&&!t.hit&&Math.abs(t.m.position.z)<.9&&Math.abs(t.m.position.x-player.position.x)<1.05){
+   t.hit=true;
+   if(t.kind==='hard'){G.shake=.45;pop('쾅!',900);finish('crash')}
+   else if(t.kind==='soft'){G.slow=1.6;pop('비둘기 떼 습격! 감속',1100)}
+   else if(t.type==='jokbo'){G.boost=3;G.bonus+=50;pop('족보 획득! 부스터',1000)}
+   else if(G.c.inf){G.bonus+=100;pop('아아 충전! +100점',1000)}
+   else{G.clock+=30;G.bonus+=50;pop('아아 충전! +30초',1000)}}
+  if(t.m.position.z>8||(t.hit&&t.kind==='item'&&t.m.scale.x<.05)){scene.remove(t.m);things.splice(i,1)}}
+ // camera
+ const fov=G.boost>0?72:62;camera.fov+=(fov-camera.fov)*dt*4;camera.updateProjectionMatrix();
+ G.shake=Math.max(0,G.shake-dt);const sh=G.shake*.6;
+ camera.position.set(player.position.x*.7+(Math.random()-.5)*sh,4.6+(Math.random()-.5)*sh,8.4);
+ camera.lookAt(player.position.x*.5,.2,-10);
+ renderer.render(scene,camera);
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+<script type="module">
+// ===== Firebase 설정: 아래 값을 Firebase 콘솔의 웹 앱 설정값으로 바꾸세요 =====
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "000000000000",
+  appId: "YOUR_APP_ID"
+};
+// ===========================================================================
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+let ready = null, db = null, uid = null, prevBest = null, cache = { t: 0, top: null };
+function init() {
+  if (firebaseConfig.apiKey.startsWith("YOUR_")) return Promise.resolve(false);
+  if (!ready) ready = (async () => {
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+    uid = (await signInAnonymously(getAuth(app))).user.uid;
+    return true;
+  })().catch(e => { console.warn("ranking off:", e); ready = null; return false; });
+  return ready;
+}
+window.SJRank = {
+  async submit(score, nick) {
+    if (!await init()) return null;
+    const ref = doc(db, "scores", uid);
+    if (prevBest === null) { try { const s = await getDoc(ref); prevBest = s.exists() ? s.data().best : 0; } catch (e) { prevBest = 0; } }
+    let changed = false;
+    if (score > prevBest) { await setDoc(ref, { uid, nick, best: score, at: serverTimestamp() }); prevBest = score; changed = true; }
+    // TOP 10은 1분 동안 재사용 (내 기록이 갱신되면 바로 새로 불러옴) → 무료 한도 절약
+    if (changed || !cache.top || Date.now() - cache.t > 60000) {
+      const q = await getDocs(query(collection(db, "scores"), orderBy("best", "desc"), limit(10)));
+      cache = { t: Date.now(), top: q.docs.map(d => d.data()) };
+    }
+    return { top: cache.top, uid };
+  }
+};
+</script>
+</body>
+</html>

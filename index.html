@@ -107,6 +107,9 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .grade{margin-top:16px;width:120px;height:120px;border-radius:50%;background:var(--red);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .grade.gold{background:linear-gradient(135deg,#FFF3B0 0%,#E8B923 35%,#FFF6C8 55%,#C9971A 80%,#F5D061 100%);background-size:220% 220%;color:#4A3300;box-shadow:0 0 0 4px #F5D061,0 0 36px rgba(245,208,97,.9);animation:shine 2.4s linear infinite}
 #result .grade.plat,.grade.plat{background:linear-gradient(135deg,#E9E4FF 0%,#9F8CFF 25%,#7FE3FF 45%,#FFFFFF 55%,#FF9CD6 75%,#B8A8FF 100%);background-size:240% 240%;color:#2A1A55;box-shadow:0 0 0 4px #C9B8FF,0 0 44px rgba(160,140,255,.95);animation:shine 2s linear infinite}
+#result .grade.ss,.grade.ss{background:linear-gradient(135deg,#FFD3B0 0%,#FF5A3D 30%,#FFB21F 50%,#FF3D7F 75%,#FF8A3D 100%);background-size:240% 240%;color:#fff;text-shadow:0 2px 0 rgba(120,0,0,.45);box-shadow:0 0 0 4px #FF9A6A,0 0 48px rgba(255,90,61,.9);animation:shine 1.6s linear infinite}
+#result .grade.sss,.grade.sss{background:linear-gradient(135deg,#141414 0%,#3A2A00 30%,#F5D061 48%,#141414 62%,#C9971A 82%,#141414 100%);background-size:260% 260%;color:#FFE48C;text-shadow:0 0 10px rgba(255,220,120,.9);box-shadow:0 0 0 4px #F5D061,0 0 0 9px #141414,0 0 60px rgba(245,208,97,1);animation:shine 1.3s linear infinite}
+#result .grade.sss #rGrade,#result .grade.ss #rGrade{letter-spacing:-2px}
 @keyframes shine{0%{background-position:0% 50%}100%{background-position:220% 50%}}
 .grade small{font-size:12px}.grade .g{font-size:58px;line-height:1}
 #result p.line{word-break:keep-all;margin:14px 0 0;font-size:14px;line-height:1.5;text-align:center;color:var(--sub)}
@@ -121,8 +124,11 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .top ol{margin:0;padding:0;list-style:none;font-size:14px}
 .top li{display:flex;gap:10px;padding:5px 0;border-top:1px solid #EEE7D8}
 .top li:first-child{border-top:0}.top li.me{color:var(--red);font-weight:700}
-.top li.s .sc{color:#B8860B;font-weight:700}.top li.s .sc::before{content:'S ';}
-.top li.sp .sc{font-weight:800;background:linear-gradient(90deg,#7F5AF0,#2CB1E8,#E85DA8);-webkit-background-clip:text;color:transparent}.top li.sp .sc::before{content:'S+ ';}
+.top li[data-g] .sc::before{content:attr(data-g) ' '}
+.top li.g-gold .sc{color:#B8860B;font-weight:700}
+.top li.g-plat .sc{font-weight:800;background:linear-gradient(90deg,#7F5AF0,#2CB1E8,#E85DA8);-webkit-background-clip:text;color:transparent}
+.top li.g-ss .sc{font-weight:800;background:linear-gradient(90deg,#FF3D3D,#FF9A1F,#FF3D9A);-webkit-background-clip:text;color:transparent}
+.top li.g-sss .sc{font-weight:900;background:linear-gradient(90deg,#1F1F1F,#C9971A,#1F1F1F,#C9971A);-webkit-background-clip:text;color:transparent}
 .top .myrank{margin-top:10px;padding:8px 10px;border-radius:12px;background:#FFF1DC;text-align:center;font-size:15px}.top .myrank b{color:var(--red);font-size:18px;margin-left:2px}
 .top .cut{margin-top:6px;font-size:13px;color:var(--sub);text-align:center}
 .top .n{width:22px;text-align:right;color:var(--sub)}.top .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .sc{font-variant-numeric:tabular-nums}
@@ -258,7 +264,7 @@ function clearThings(){for(const t of things)scene.remove(t.m);things.length=0}
 const G={state:'menu',c:COURSES[1],t:0,dist:0,clock:START_CLOCK,rate:10,bonus:0,lane:1,slow:0,boost:0,alerted:false,nextRow:0,shake:0,crashed:false};
 function baseTime(c){let t=0,d=0;while(d<c.dist){const v=Math.min(c.vmax,c.v0+c.acc*t);d+=v*.05;t+=.05}return t}
 function startGame(c){
- G.c=c;G.state='run';G.t=0;G.dist=0;G.clock=START_CLOCK;G.bonus=0;G.lane=1;G.slow=0;G.boost=0;G.ev=0;G.sPop=false;G.spPop=false;G.prevFree=[0,1,2];G.nextRow=30;G.shake=0;G.crashed=false;
+ G.c=c;G.state='run';G.t=0;G.dist=0;G.clock=START_CLOCK;G.bonus=0;G.lane=1;G.slow=0;G.boost=0;G.ev=0;G.supTop=null;G.prevFree=[0,1,2];G.nextRow=30;G.shake=0;G.crashed=false;
  G.rate=c.inf?0:(START_CLOCK-TARGET_LEFT)/baseTime(c);
  clearThings();if(building)scene.remove(building);building=null;if(!c.inf){building=makeBuilding(c);building.visible=false;scene.add(building)}
  player.position.set(0,0,0);player.rotation.set(0,0,0);
@@ -347,7 +353,7 @@ const Rank={uid:null,
 function buildTop(box,r){
  const h=document.createElement('h3');h.className='dh';h.textContent='랭킹 TOP 10';
  const ol=document.createElement('ol');
- r.top.forEach((x,i)=>{const li=document.createElement('li');li.className=(x.uid===Rank.uid?'me ':'')+(x.best>=10000?'sp':x.best>=4500?'s':'');
+ r.top.forEach((x,i)=>{const li=document.createElement('li');const sg=gradeOf(Number(x.best)||0);li.className=(x.uid===Rank.uid?'me ':'')+(sg?'g-'+sg[2]:'');if(sg)li.dataset.g=sg[1];
   for(const[c,t]of[['n',i+1],['nm',String(x.nick||'익명의 세종인')],['sc',Number(x.best).toLocaleString()+'점']]){const sp=document.createElement('span');sp.className=c;sp.textContent=t;li.appendChild(sp)}
   ol.appendChild(li)});
  box.textContent='';box.append(h,ol);
@@ -366,15 +372,25 @@ async function openRank(){
  buildTop(box,r)}
 $('rankBtn').onclick=e=>{e.stopPropagation();openRank()};
 $('rankClose').onclick=e=>{e.stopPropagation();$('rankOv').classList.add('hide')};
-const GRADES=[[10000,'S+'],[4500,'S'],[3000,'A+'],[2200,'A0'],[1600,'B+'],[1200,'B0'],[900,'C+'],[650,'C0'],[450,'D+'],[250,'D0'],[0,'F']];
+// 숨겨진 상위 학점: [점수, 학점, 등급 스타일, 결과 문구, 제목 칭호, 달리는 중 알림]
+const SUPER=[
+ [30000,'SSS+','sss','세종대 역사상 최종 학점. 이 위로는 아무것도 없다.','신화를 넘은 존재','✦✦✦ SSS+ · 최종 학점 ✦✦✦'],
+ [25000,'SSS','sss','SSS. 교수님도 이 학점은 처음 본다고 하셨다.','전설 위의 전설','✦✦✦ SSS 구간 진입 ✦✦✦'],
+ [20000,'SS+','ss','SS+. 이쯤 되면 학교 대표로 킥보드 대회 나가야 한다.','멈출 수 없는 질주','✦✦ SS+ 구간 진입 ✦✦'],
+ [15000,'SS','ss','SS. S+ 위에도 길이 있었다.','한계를 넘은 질주','✦✦ SS 구간 진입 ✦✦'],
+ [10000,'S+','plat','신화의 S+. 이 학점을 본 사람은 세종대에 몇 명 없다.','신화','✦✦ 신화의 S+ 구간 ✦✦'],
+ [4500,'S','gold','전설의 S학점. 학사 시스템에도 없는 학점을 받아버렸다. 근데 이 위에 또 뭐가 있다는 소문이…','전설','✦ 전설의 S 구간 진입 ✦']];
+const gradeOf=sc=>SUPER.find(x=>sc>=x[0]);
+const GRADES=[[30000,'SSS+'],[25000,'SSS'],[20000,'SS+'],[15000,'SS'],[10000,'S+'],[4500,'S'],[3000,'A+'],[2200,'A0'],[1600,'B+'],[1200,'B0'],[900,'C+'],[650,'C0'],[450,'D+'],[250,'D0'],[0,'F']];
 function finishInf(){
  const score=Math.round(G.dist+G.bonus),m=Math.floor(G.dist);
  const isBest=score>(best.inf||0);if(isBest){best.inf=score;try{localStorage.setItem('sj-race-best',JSON.stringify(best))}catch(e){}}
  $('rWhere').textContent='무한모드 · 세종 랭킹전';$('rHead').textContent=`${m.toLocaleString()}m 달리고 넘어짐`;
  const gi=GRADES.findIndex(g=>score>=g[0]);$('rGrade').textContent=GRADES[gi][1];
- $('gradeBox').classList.toggle('gold',gi===1);$('gradeBox').classList.toggle('plat',gi===0);
- $('rLine').textContent=gi===0?'신화의 S+. 이 학점을 본 사람은 세종대에 몇 명 없다.':gi===1?'전설의 S학점. 학사 시스템에도 없는 학점을 받아버렸다. 근데 이 위에 또 뭐가 있다는 소문이…':gi===2?'무한모드 최고 학점! 세종 대표 지각 생존자.':`${(GRADES[gi-1][0]-score).toLocaleString()}점만 더 받으면 ${GRADES[gi-1][1]}`;
- if(gi===0)$('rHead').textContent=`${m.toLocaleString()}m 질주한 신화`;else if(gi===1)$('rHead').textContent=`${m.toLocaleString()}m 질주한 전설`;
+ const sup=gradeOf(score);for(const k of['gold','plat','ss','sss'])$('gradeBox').classList.toggle(k,!!sup&&sup[2]===k);
+ const g=GRADES[gi][1];$('rGrade').style.fontSize=g.length>=4?'34px':g.length===3?'42px':'';
+ $('rLine').textContent=sup?(sup[1]==='S'||sup[1]==='SSS+'?sup[3]:`${sup[3]} 다음 ${GRADES[gi-1][1]}까지 ${(GRADES[gi-1][0]-score).toLocaleString()}점`):g==='A+'?'무한모드 최고 학점! 세종 대표 지각 생존자.':`${(GRADES[gi-1][0]-score).toLocaleString()}점만 더 받으면 ${GRADES[gi-1][1]}`;
+ if(sup)$('rHead').textContent=`${m.toLocaleString()}m 질주한 ${sup[4]}`;
  $('rDist').textContent=(G.dist/1000).toFixed(2)+'km';$('rTimeLab').textContent='달린 시간';$('rTime').textContent=fmt(G.t);
  $('rScore').textContent=score.toLocaleString();
  $('rBest').textContent=isBest?'내 최고 기록 갱신!':`내 최고 기록 ${(best.inf||0).toLocaleString()}점`;
@@ -412,8 +428,7 @@ function frame(now){
   if(c.inf){$('clock').textContent=fmt(G.t);$('clockLab').textContent='달린 시간';$('remain').textContent=Math.floor(G.dist).toLocaleString()+'m'}else{
   $('clock').textContent=fmt(Math.abs(G.clock));$('clockBox').classList.toggle('grace',G.clock<0&&G.clock>-300);$('clockBox').classList.toggle('late',G.clock<=-300);$('clockLab').textContent=G.clock>=0?'시험 시작까지':G.clock>-300?'수업 시작 후 · 출석':'수업 시작 후 · 지각';
   $('remain').textContent=Math.max(0,Math.ceil(rem))+'m'}
-  if(c.inf&&!G.sPop&&G.dist+G.bonus>=4500){G.sPop=true;pop('✦ 전설의 S 구간 진입 ✦',1800)}
-  if(c.inf&&!G.spPop&&G.dist+G.bonus>=10000){G.spPop=true;pop('✦✦ 신화의 S+ 구간 ✦✦',2200)}
+  if(c.inf){const sg=gradeOf(G.dist+G.bonus);if(sg&&G.supTop!==sg[1]){G.supTop=sg[1];pop(sg[5],2200)}}
   $('score').textContent=Math.round(G.dist+G.bonus).toLocaleString();
  }else if(G.state==='over'){v=G.crashed?0:2}
  // player motion

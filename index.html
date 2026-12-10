@@ -123,6 +123,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .top li:first-child{border-top:0}.top li.me{color:var(--red);font-weight:700}
 .top li.s .sc{color:#B8860B;font-weight:700}.top li.s .sc::before{content:'S ';}
 .top li.sp .sc{font-weight:800;background:linear-gradient(90deg,#7F5AF0,#2CB1E8,#E85DA8);-webkit-background-clip:text;color:transparent}.top li.sp .sc::before{content:'S+ ';}
+.top .myrank{margin-top:10px;padding:8px 10px;border-radius:12px;background:#FFF1DC;text-align:center;font-size:15px}.top .myrank b{color:var(--red);font-size:18px;margin-left:2px}
 .top .cut{margin-top:6px;font-size:13px;color:var(--sub);text-align:center}
 .top .n{width:22px;text-align:right;color:var(--sub)}.top .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .sc{font-variant-numeric:tabular-nums}
 #result .tip{margin-top:12px;font-size:13px;color:var(--sub);text-align:center}
@@ -350,11 +351,15 @@ function buildTop(box,r){
   for(const[c,t]of[['n',i+1],['nm',String(x.nick||'익명의 세종인')],['sc',Number(x.best).toLocaleString()+'점']]){const sp=document.createElement('span');sp.className=c;sp.textContent=t;li.appendChild(sp)}
   ol.appendChild(li)});
  box.textContent='';box.append(h,ol);
+ if(r.total){const m=document.createElement('div');m.className='myrank';
+  m.innerHTML='';const a=document.createElement('span');a.textContent=r.rank?`전체 ${r.total.toLocaleString()}명 중 `:`전체 ${r.total.toLocaleString()}명 참여`;m.appendChild(a);
+  if(r.rank){const b=document.createElement('b');b.textContent=`${r.rank.toLocaleString()}등`;m.appendChild(b)}
+  box.appendChild(m)}
  if(r.top.length===10&&!r.top.some(x=>x.uid===Rank.uid)){const f=document.createElement('div');f.className='cut';f.textContent=`TOP 10 커트라인 ${r.top[9].best.toLocaleString()}점`;box.appendChild(f)}}
 async function openRank(){
  const ov=$('rankOv'),box=$('rankTop');ov.classList.remove('hide');
  box.innerHTML='<h3 class="dh">랭킹 TOP 10</h3><div class="cut">불러오는 중…</div>';
- $('rankMine').textContent=best.inf?`내 최고 기록 ${best.inf.toLocaleString()}점`:'아직 무한모드 기록이 없어요. 한 판 달려 보세요!';
+ const myB=best.inf||0;$('rankMine').textContent=myB?`내 최고 기록 ${myB.toLocaleString()}점`:'아직 무한모드 기록이 없어요. 한 판 달려 보세요!';
  const r=await Rank.top();
  if(!r){box.querySelector('.cut').textContent='랭킹을 불러올 수 없어요. 잠시 뒤 다시 열어 주세요.';return}
  if(!r.top.length){box.querySelector('.cut').textContent='아직 기록이 없어요. 첫 1등이 되어 보세요!';return}
@@ -457,8 +462,21 @@ const firebaseConfig = {
 // ===========================================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-let ready = null, db = null, uid = null, prevBest = null, cache = { t: 0, top: null };
+import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, serverTimestamp, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+let ready = null, db = null, uid = null, prevBest = null, cache = { t: 0, top: null, rank: null, total: null };
+// 몇 명 중 몇 등인지: 개수만 세는 기능이라 1,000명당 읽기 1번
+async function rankInfo() {
+  try {
+    const col = collection(db, "scores");
+    const total = (await getCountFromServer(col)).data().count;
+    let rank = null;
+    if (prevBest > 0) rank = (await getCountFromServer(query(col, where("best", ">", prevBest)))).data().count + 1;
+    return { total, rank };
+  } catch (e) { return { total: null, rank: null }; }
+}
+async function loadMine() {
+  if (prevBest === null) { try { const s = await getDoc(doc(db, "scores", uid)); prevBest = s.exists() ? s.data().best : 0; } catch (e) { prevBest = 0; } }
+}
 function init() {
   if (firebaseConfig.apiKey.startsWith("YOUR_")) return Promise.resolve(false);
   if (!ready) ready = (async () => {
@@ -473,23 +491,24 @@ window.SJRank = {
   async submit(score, nick) {
     if (!await init()) return null;
     const ref = doc(db, "scores", uid);
-    if (prevBest === null) { try { const s = await getDoc(ref); prevBest = s.exists() ? s.data().best : 0; } catch (e) { prevBest = 0; } }
+    await loadMine();
     let changed = false;
     if (score > prevBest) { await setDoc(ref, { uid, nick, best: score, at: serverTimestamp() }); prevBest = score; changed = true; }
     // TOP 10은 1분 동안 재사용 (내 기록이 갱신되면 바로 새로 불러옴) → 무료 한도 절약
     if (changed || !cache.top || Date.now() - cache.t > 60000) {
       const q = await getDocs(query(collection(db, "scores"), orderBy("best", "desc"), limit(10)));
-      cache = { t: Date.now(), top: q.docs.map(d => d.data()) };
+      cache = { t: Date.now(), top: q.docs.map(d => d.data()), ...(await rankInfo()) };
     }
-    return { top: cache.top, uid };
+    return { top: cache.top, uid, rank: cache.rank, total: cache.total, best: prevBest };
   },
   async top() {
     if (!await init()) return null;
+    await loadMine();
     if (!cache.top || Date.now() - cache.t > 60000) {
       const q = await getDocs(query(collection(db, "scores"), orderBy("best", "desc"), limit(10)));
-      cache = { t: Date.now(), top: q.docs.map(d => d.data()) };
+      cache = { t: Date.now(), top: q.docs.map(d => d.data()), ...(await rankInfo()) };
     }
-    return { top: cache.top, uid };
+    return { top: cache.top, uid, rank: cache.rank, total: cache.total, best: prevBest };
   }
 };
 </script>

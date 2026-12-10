@@ -124,7 +124,12 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .top ol{margin:0;padding:0;list-style:none;font-size:14px}
 .top li{display:flex;gap:10px;padding:5px 0;border-top:1px solid #EEE7D8}
 .top li:first-child{border-top:0}.top li.me{color:var(--red);font-weight:700}
-.top li[data-g] .sc::before{content:attr(data-g) ' '}
+.top li{align-items:center}
+.top .gr{flex:none;min-width:40px;text-align:center;font-size:12px;font-weight:800;padding:2px 7px;border-radius:999px;background:#F1E9DA;color:var(--ink)}
+.top li.g-gold .gr{background:linear-gradient(135deg,#FFF3B0,#E8B923,#C9971A);color:#4A3300}
+.top li.g-plat .gr{background:linear-gradient(135deg,#9F8CFF,#7FE3FF,#FF9CD6);color:#2A1A55}
+.top li.g-ss .gr{background:linear-gradient(135deg,#FF5A3D,#FFB21F,#FF3D7F);color:#fff}
+.top li.g-sss .gr{background:linear-gradient(135deg,#141414,#C9971A,#141414);color:#FFE48C;box-shadow:0 0 0 1.5px #F5D061}
 .top li.g-gold .sc{color:#B8860B;font-weight:700}
 .top li.g-plat .sc{font-weight:800;background:linear-gradient(90deg,#7F5AF0,#2CB1E8,#E85DA8);-webkit-background-clip:text;color:transparent}
 .top li.g-ss .sc{font-weight:800;background:linear-gradient(90deg,#FF3D3D,#FF9A1F,#FF3D9A);-webkit-background-clip:text;color:transparent}
@@ -354,7 +359,8 @@ function buildTop(box,r){
  const h=document.createElement('h3');h.className='dh';h.textContent='랭킹 TOP 10';
  const ol=document.createElement('ol');
  r.top.forEach((x,i)=>{const li=document.createElement('li');const sg=gradeOf(Number(x.best)||0);li.className=(x.uid===Rank.uid?'me ':'')+(sg?'g-'+sg[2]:'');if(sg)li.dataset.g=sg[1];
-  for(const[c,t]of[['n',i+1],['nm',String(x.nick||'익명의 세종인')],['sc',Number(x.best).toLocaleString()+'점']]){const sp=document.createElement('span');sp.className=c;sp.textContent=t;li.appendChild(sp)}
+  const gr=GRADES.find(g=>(Number(x.best)||0)>=g[0])[1];
+  for(const[c,t]of[['n',i+1],['nm',String(x.nick||'익명의 세종인')],['gr',gr],['sc',Number(x.best).toLocaleString()+'점']]){const sp=document.createElement('span');sp.className=c;sp.textContent=t;li.appendChild(sp)}
   ol.appendChild(li)});
  box.textContent='';box.append(h,ol);
  if(r.total){const m=document.createElement('div');m.className='myrank';
@@ -413,6 +419,8 @@ function frame(now){
  if(G.state==='run'){
   G.t+=dt;const c=G.c;
   v=Math.min(c.vmax,c.v0+c.acc*G.t);
+  // 무한모드 20,000점부터: 1,000점마다 최고 속도 +1.5 (최대 +15 → 55)
+  if(c.inf){const sc=G.dist+G.bonus;if(sc>20000)v+=Math.min(15,(sc-20000)/1000*1.5)}
   if(G.slow>0){G.slow-=dt;v*=.55}
   if(G.boost>0){G.boost-=dt;v+=8}
   G.dist+=v*dt;if(!c.inf)G.clock-=G.rate*dt;

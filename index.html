@@ -75,16 +75,28 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .nickrow label{font-size:13px;font-weight:700;white-space:nowrap}
 .nickrow input{flex:1;height:44px;border-radius:12px;border:2px solid var(--ink);padding:0 12px;font:16px 'Noto Sans KR',sans-serif;background:#fff;color:var(--ink)}
 .course .lv{margin-left:auto;font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.rankbtn{margin-top:12px;width:100%;min-height:52px;border-radius:16px;background:var(--ink);color:#fff;font-size:16px;font-weight:800}
+#rankOv .top{max-width:420px}
+#rankOv .mine{margin-top:12px;font-size:14px;color:var(--sub);text-align:center}
+#rankOv .close{margin-top:16px;width:100%;max-width:420px;min-height:50px;border-radius:16px;background:var(--red);color:#fff;font-size:16px;font-weight:800}
 .how{margin-top:20px;font-size:13px;line-height:1.7;color:var(--sub);text-align:center}
 .how b{color:var(--ink)}
 </style>
 <div id="start" class="ov">
-<div class="badge">세종 시험기간 게임 시리즈 2탄</div>
+<div class="badge">세종 시험기간 게임 시리즈 3탄</div>
 <h1 class="dh">1교시<br>지각 레이스</h1>
 <p class="sub">어린이대공원역 6번 출구에서 출발!<br>오늘 시험 보는 건물을 고르세요</p>
 <div class="courses" id="courses"></div>
+<button id="rankBtn" class="rankbtn" type="button">🏆 무한모드 랭킹 TOP 10 보기</button>
 <div class="nickrow"><label for="nick">랭킹 닉네임</label><input id="nick" maxlength="10" placeholder="익명의 세종인" autocomplete="off"></div>
 <div class="how"><b>좌우 스와이프</b>나 <b>화면 좌우 탭</b>으로 차선 이동 · PC는 ← →<br><b>족보</b> 부스터 · <b>아아</b> 시간 +30초 · <b>비둘기</b>는 감속<br>펜스, 배달 오토바이, 폰 보는 학생과 부딪히면 결석</div>
+</div>
+
+<div id="rankOv" class="ov hide" role="dialog" aria-modal="true" aria-label="무한모드 랭킹">
+<div class="badge">무한모드 랭킹전</div>
+<div class="top" id="rankTop"><h3 class="dh">랭킹 TOP 10</h3><div class="cut" id="rankMsg">불러오는 중…</div></div>
+<div class="mine" id="rankMine"></div>
+<button id="rankClose" class="close" type="button">닫기</button>
 </div>
 
 <style>
@@ -316,7 +328,29 @@ const Rank={uid:null,
  async submit(score){
   const t0=Date.now();while(!window.SJRank&&Date.now()-t0<8000)await new Promise(r=>setTimeout(r,200));
   if(!window.SJRank)return null;
-  try{const r=await timeout(window.SJRank.submit(score,nick()),10000);if(r)Rank.uid=r.uid;return r}catch(e){return null}}};
+  try{const r=await timeout(window.SJRank.submit(score,nick()),10000);if(r)Rank.uid=r.uid;return r}catch(e){return null}},
+ async top(){
+  const t0=Date.now();while(!window.SJRank&&Date.now()-t0<8000)await new Promise(r=>setTimeout(r,200));
+  if(!window.SJRank)return null;
+  try{const r=await timeout(window.SJRank.top(),10000);if(r)Rank.uid=r.uid;return r}catch(e){return null}}};
+function buildTop(box,r){
+ const h=document.createElement('h3');h.className='dh';h.textContent='랭킹 TOP 10';
+ const ol=document.createElement('ol');
+ r.top.forEach((x,i)=>{const li=document.createElement('li');li.className=(x.uid===Rank.uid?'me ':'')+(x.best>=4500?'s':'');
+  for(const[c,t]of[['n',i+1],['nm',String(x.nick||'익명의 세종인')],['sc',Number(x.best).toLocaleString()+'점']]){const sp=document.createElement('span');sp.className=c;sp.textContent=t;li.appendChild(sp)}
+  ol.appendChild(li)});
+ box.textContent='';box.append(h,ol);
+ if(r.top.length===10&&!r.top.some(x=>x.uid===Rank.uid)){const f=document.createElement('div');f.className='cut';f.textContent=`TOP 10 커트라인 ${r.top[9].best.toLocaleString()}점`;box.appendChild(f)}}
+async function openRank(){
+ const ov=$('rankOv'),box=$('rankTop');ov.classList.remove('hide');
+ box.innerHTML='<h3 class="dh">랭킹 TOP 10</h3><div class="cut">불러오는 중…</div>';
+ $('rankMine').textContent=best.inf?`내 최고 기록 ${best.inf.toLocaleString()}점`:'아직 무한모드 기록이 없어요. 한 판 달려 보세요!';
+ const r=await Rank.top();
+ if(!r){box.querySelector('.cut').textContent='랭킹을 불러올 수 없어요. 잠시 뒤 다시 열어 주세요.';return}
+ if(!r.top.length){box.querySelector('.cut').textContent='아직 기록이 없어요. 첫 1등이 되어 보세요!';return}
+ buildTop(box,r)}
+$('rankBtn').onclick=e=>{e.stopPropagation();openRank()};
+$('rankClose').onclick=e=>{e.stopPropagation();$('rankOv').classList.add('hide')};
 const GRADES=[[4500,'S'],[3000,'A+'],[2200,'A0'],[1600,'B+'],[1200,'B0'],[900,'C+'],[650,'C0'],[450,'D+'],[250,'D0'],[0,'F']];
 function finishInf(){
  const score=Math.round(G.dist+G.bonus),m=Math.floor(G.dist);
@@ -334,13 +368,7 @@ function finishInf(){
  renderCourses();
  Rank.submit(score).then(r=>{
   if(!r||!r.top.length)return;
-  const h=document.createElement('h3');h.className='dh';h.textContent='랭킹 TOP 10';
-  const ol=document.createElement('ol');
-  r.top.forEach((x,i)=>{const li=document.createElement('li');li.className=(x.uid===Rank.uid?'me ':'')+(x.best>=4500?'s':'');
-   for(const[c,t]of[['n',i+1],['nm',String(x.nick||'익명의 세종인')],['sc',Number(x.best).toLocaleString()+'점']]){const sp=document.createElement('span');sp.className=c;sp.textContent=t;li.appendChild(sp)}
-   ol.appendChild(li)});
-  top.append(h,ol);
-  if(r.top.length===10&&!r.top.some(x=>x.uid===Rank.uid)){const f=document.createElement('div');f.className='cut';f.textContent=`TOP 10 커트라인 ${r.top[9].best.toLocaleString()}점`;top.appendChild(f)}
+  buildTop(top,r);
   top.classList.remove('hide')})}
 renderCourses();
 
@@ -439,6 +467,14 @@ window.SJRank = {
     if (score > prevBest) { await setDoc(ref, { uid, nick, best: score, at: serverTimestamp() }); prevBest = score; changed = true; }
     // TOP 10은 1분 동안 재사용 (내 기록이 갱신되면 바로 새로 불러옴) → 무료 한도 절약
     if (changed || !cache.top || Date.now() - cache.t > 60000) {
+      const q = await getDocs(query(collection(db, "scores"), orderBy("best", "desc"), limit(10)));
+      cache = { t: Date.now(), top: q.docs.map(d => d.data()) };
+    }
+    return { top: cache.top, uid };
+  },
+  async top() {
+    if (!await init()) return null;
+    if (!cache.top || Date.now() - cache.t > 60000) {
       const q = await getDocs(query(collection(db, "scores"), orderBy("best", "desc"), limit(10)));
       cache = { t: Date.now(), top: q.docs.map(d => d.data()) };
     }
